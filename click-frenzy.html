@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Click Frenzy — The Ad Game</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: #111;
+  font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  gap: 12px;
+}
+
+/* ─── GAME WRAPPER ─── */
+#game {
+  width: 600px;
+  height: 200px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #0d0d1a;
+  box-shadow: 0 0 0 1px rgba(255,107,53,0.25), 0 12px 40px rgba(0,0,0,0.6);
+  user-select: none;
+}
+
+/* Animated grid — analytics dashboard vibes */
+#game::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255,107,53,0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,107,53,0.07) 1px, transparent 1px);
+  background-size: 28px 28px;
+  animation: gridMove 12s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes gridMove {
+  from { background-position: 0 0; }
+  to   { background-position: 28px 28px; }
+}
+
+/* ─── HUD ─── */
+.hud {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  background: rgba(0,0,0,0.5);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid rgba(255,107,53,0.2);
+  z-index: 10;
+}
+
+.hud-metric {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(255,255,255,0.5);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.hud-metric b {
+  color: #ff6b35;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+.hud-logo {
+  font-size: 12px;
+  font-weight: 900;
+  color: #ff6b35;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  text-shadow: 0 0 12px rgba(255,107,53,0.5);
+}
+
+/* ─── TIMER BAR ─── */
+#timer-bar {
+  position: absolute;
+  bottom: 0; left: 0;
+  height: 3px;
+  width: 100%;
+  background: linear-gradient(90deg, #ff3b30, #ff6b35, #f7c59f);
+  transform-origin: left center;
+  z-index: 10;
+}
+
+/* ─── CTA BUTTON (the thing you chase) ─── */
+#cta {
+  position: absolute;
+  display: none;
+  padding: 9px 18px;
+  background: linear-gradient(135deg, #ff6b35 0%, #e8431a 100%);
+  color: #fff;
+  border: none;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 4px 18px rgba(255,107,53,0.55), 0 0 0 1px rgba(255,255,255,0.1);
+  transition: transform 0.08s;
+  z-index: 5;
+}
+
+#cta:active { transform: scale(0.92); }
+
+/* ─── SCREENS ─── */
+.screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  z-index: 20;
+  gap: 6px;
+}
+
+#start-screen {
+  background: radial-gradient(ellipse at center, rgba(255,107,53,0.08) 0%, rgba(13,13,26,0.97) 70%);
+}
+
+#end-screen {
+  display: none;
+  background: rgba(13,13,26,0.96);
+}
+
+.screen-title {
+  font-size: 26px;
+  font-weight: 900;
+  color: #ff6b35;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  text-shadow: 0 0 30px rgba(255,107,53,0.45);
+  line-height: 1;
+}
+
+.screen-sub {
+  font-size: 10px;
+  color: rgba(255,255,255,0.4);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.play-btn {
+  padding: 9px 24px;
+  background: linear-gradient(135deg, #ff6b35, #e8431a);
+  color: #fff;
+  border: none;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(255,107,53,0.4);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.play-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 28px rgba(255,107,53,0.65);
+}
+
+/* End screen specifics */
+.result-kpi {
+  font-size: 10px;
+  color: rgba(255,255,255,0.35);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.result-number {
+  font-size: 42px;
+  font-weight: 900;
+  color: #fff;
+  line-height: 1;
+  text-shadow: 0 0 20px rgba(255,107,53,0.4);
+}
+
+.result-rank {
+  font-size: 15px;
+  font-weight: 700;
+  color: #ff6b35;
+  letter-spacing: 1px;
+}
+
+/* ─── FLOATING SPARKS ─── */
+.spark {
+  position: absolute;
+  font-size: 13px;
+  font-weight: 900;
+  color: #ff6b35;
+  pointer-events: none;
+  animation: floatUp 0.65s ease-out forwards;
+  z-index: 15;
+  text-shadow: 0 0 8px rgba(255,107,53,0.8);
+}
+
+@keyframes floatUp {
+  0%   { opacity: 1; transform: translateY(0) scale(1.1); }
+  100% { opacity: 0; transform: translateY(-48px) scale(0.6); }
+}
+
+/* ─── MULTIPLIER BADGE ─── */
+#multiplier {
+  position: absolute;
+  top: 44px;
+  right: 14px;
+  font-size: 10px;
+  font-weight: 900;
+  color: rgba(255,107,53,0.0);
+  letter-spacing: 1px;
+  z-index: 10;
+  transition: color 0.3s;
+}
+
+#multiplier.active { color: #ff6b35; }
+
+/* ─── CAPTION BELOW GAME ─── */
+#caption {
+  font-size: 11px;
+  color: rgba(255,255,255,0.3);
+  letter-spacing: 1px;
+  text-align: center;
+}
+</style>
+</head>
+<body>
+
+<div id="game">
+
+  <!-- HUD -->
+  <div class="hud">
+    <div class="hud-metric">Clicks&nbsp;<b id="score">0</b></div>
+    <div class="hud-logo">Click Frenzy</div>
+    <div class="hud-metric"><b id="timer">15</b>&nbsp;sec</div>
+  </div>
+
+  <div id="multiplier">🔥 STREAK x<span id="mult-val">1</span></div>
+  <div id="timer-bar"></div>
+
+  <!-- Start Screen -->
+  <div class="screen" id="start-screen">
+    <div class="screen-title">🎯 Click Frenzy</div>
+    <div class="screen-sub">catch the CTA before it escapes</div>
+    <button class="play-btn" id="start-btn">Launch Campaign →</button>
+  </div>
+
+  <!-- End Screen -->
+  <div class="screen" id="end-screen">
+    <div class="result-kpi">Campaign Report</div>
+    <div class="result-number" id="final-score">0</div>
+    <div class="result-kpi">total clicks</div>
+    <div class="result-rank" id="result-rank">Junior Intern</div>
+    <button class="play-btn" id="retry-btn" style="margin-top:8px;">↩ Retry Campaign</button>
+  </div>
+
+  <!-- The elusive CTA -->
+  <button id="cta">CLICK ME NOW!</button>
+
+</div>
+
+<div id="caption">HINT: The button gets faster every 5 clicks &nbsp;·&nbsp; How high is your CTR?</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const game      = $('game');
+const cta       = $('cta');
+const scoreEl   = $('score');
+const timerEl   = $('timer');
+const timerBar  = $('timer-bar');
+const startScr  = $('start-screen');
+const endScr    = $('end-screen');
+const finalScEl = $('final-score');
+const rankEl    = $('result-rank');
+const multEl    = $('multiplier');
+const multValEl = $('mult-val');
+
+const DURATION = 15;
+
+const labels = [
+  'CLICK ME NOW! 👆',
+  'BUY NOW! 💸',
+  'LEARN MORE →',
+  'SUBSCRIBE! 📧',
+  'GET THE DEAL! 🔥',
+  'ACT NOW! ⚡',
+  'LIMITED TIME!',
+  "DON'T MISS OUT!",
+  'SIGN UP FREE!',
+  'BOOST ROAS! 📈',
+  'GET IMPRESSIONS!',
+];
+
+const sparks = ['+1 💰', '+CTR', '+1 📈', '✨ +1', '+ROAS'];
+
+const ranks = [
+  { min: 25, label: '🏆 Ad Legend',        sub: 'Pure ROAS.' },
+  { min: 18, label: '🚀 Growth Hacker',    sub: 'Conversion beast.' },
+  { min: 12, label: '🎯 Campaign Manager', sub: 'KPIs delivered.' },
+  { min: 7,  label: '📊 Media Buyer',      sub: 'Solid impressions.' },
+  { min: 0,  label: '😅 Junior Intern',    sub: 'Your CTR needs work.' },
+];
+
+let score = 0, timeLeft = DURATION, baseSpeed = 1400, streak = 0;
+let moveTimer, countTimer, running = false;
+
+function rand(lo, hi) { return Math.random() * (hi - lo) + lo; }
+
+function moveCTA() {
+  const bw = cta.offsetWidth, bh = cta.offsetHeight;
+  const gw = game.offsetWidth,  gh = game.offsetHeight;
+  cta.style.left = rand(8, gw - bw - 8) + 'px';
+  cta.style.top  = rand(42, gh - bh - 10) + 'px';
+  cta.textContent = labels[Math.floor(Math.random() * labels.length)];
+}
+
+function spawnSpark(x, y) {
+  const el = document.createElement('div');
+  el.className = 'spark';
+  el.textContent = sparks[Math.floor(Math.random() * sparks.length)];
+  el.style.left = (x - 16) + 'px';
+  el.style.top  = (y - 8)  + 'px';
+  game.appendChild(el);
+  setTimeout(() => el.remove(), 700);
+}
+
+function updateSpeed() {
+  clearInterval(moveTimer);
+  moveTimer = setInterval(moveCTA, baseSpeed);
+}
+
+function startGame() {
+  score = 0; timeLeft = DURATION; baseSpeed = 1400; streak = 0; running = true;
+  scoreEl.textContent = '0';
+  timerEl.textContent = DURATION;
+  timerEl.style.color = '';
+  multEl.classList.remove('active');
+  multValEl.textContent = '1';
+
+  startScr.style.display = 'none';
+  endScr.style.display   = 'none';
+  cta.style.display      = 'block';
+
+  // Timer bar animation
+  timerBar.style.transition = 'none';
+  timerBar.style.transform  = 'scaleX(1)';
+  timerBar.getBoundingClientRect(); // force reflow
+  timerBar.style.transition = `transform ${DURATION}s linear`;
+  timerBar.style.transform  = 'scaleX(0)';
+
+  moveCTA();
+  updateSpeed();
+
+  countTimer = setInterval(() => {
+    timeLeft--;
+    timerEl.textContent = timeLeft;
+    if (timeLeft <= 5) timerEl.style.color = '#ff3b30';
+    if (timeLeft <= 0) endGame();
+  }, 1000);
+}
+
+function endGame() {
+  running = false;
+  clearInterval(moveTimer);
+  clearInterval(countTimer);
+  cta.style.display = 'none';
+
+  const rank = ranks.find(r => score >= r.min);
+  finalScEl.textContent = score;
+  rankEl.textContent    = rank.label;
+  endScr.style.display  = 'flex';
+}
+
+cta.addEventListener('click', e => {
+  if (!running) return;
+  score++;
+  streak++;
+  scoreEl.textContent = score;
+
+  // Streak multiplier display
+  if (streak >= 3) {
+    multEl.classList.add('active');
+    multValEl.textContent = streak;
+  }
+
+  // Spark at click position
+  const rect  = cta.getBoundingClientRect();
+  const gRect = game.getBoundingClientRect();
+  spawnSpark(rect.left - gRect.left + rect.width / 2, rect.top - gRect.top);
+
+  // Speed up every 5 clicks
+  if (score % 5 === 0) {
+    baseSpeed = Math.max(280, baseSpeed - 170);
+    updateSpeed();
+  }
+
+  moveCTA();
+});
+
+// Touch support for mobile
+cta.addEventListener('touchstart', e => {
+  e.preventDefault();
+  cta.click();
+}, { passive: false });
+
+$('start-btn').addEventListener('click', startGame);
+$('retry-btn').addEventListener('click', startGame);
+</script>
+</body>
+</html>
